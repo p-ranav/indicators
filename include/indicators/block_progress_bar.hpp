@@ -145,7 +145,6 @@ private:
   }
 
   Settings settings_;
-  float progress_{0.0};
   size_t tick_{0};
   std::chrono::time_point<std::chrono::high_resolution_clock> start_time_point_;
   std::mutex mutex_;
@@ -172,15 +171,13 @@ private:
     return {result, result_size};
   }
 
-  std::pair<std::string, int> get_postfix_text() {
+  std::pair<std::string, int> get_postfix_text(float progress) {
     std::stringstream os;
-    const auto max_progress = get_value<details::ProgressBarOption::max_progress>();
-    progress_ = static_cast<float>(tick_)/max_progress;
     auto now = std::chrono::high_resolution_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(now - start_time_point_);
 
     if (get_value<details::ProgressBarOption::show_percentage>()) {
-      os << " " << (std::min)(static_cast<size_t>(progress_ * 100.0), size_t(100))
+      os << " " << (std::min)(static_cast<size_t>(progress * 100.0), size_t(100))
          << "%";
     }
 
@@ -203,7 +200,7 @@ private:
       if (saved_start_time) {
         auto eta = std::chrono::nanoseconds(
             tick_ > 0
-                ? static_cast<long long>(std::ceil(float(elapsed.count()) / progress_))
+                ? static_cast<long long>(std::ceil(float(elapsed.count()) / progress))
                 : 0);
         auto remaining = eta > elapsed ? (eta - elapsed) : (elapsed - eta);
         details::write_duration(os, remaining);
@@ -253,11 +250,12 @@ public:
 
     details::BlockProgressScaleWriter writer{os,
                                              get_value<details::ProgressBarOption::bar_width>()};
-    writer.write(progress_ * 100);
+    const auto progress = static_cast<float>(tick_) / max_progress;
+    writer.write(progress * 100);
 
     os << get_value<details::ProgressBarOption::end>();
 
-    const auto postfix_pair = get_postfix_text();
+    const auto postfix_pair = get_postfix_text(progress);
     const auto postfix_text = postfix_pair.first;
     const auto postfix_length = postfix_pair.second;
     os << postfix_text;
