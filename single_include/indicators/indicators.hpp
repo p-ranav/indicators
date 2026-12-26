@@ -2076,7 +2076,7 @@ public:
       const auto type = get_value<details::ProgressBarOption::progress_type>();
       if (type == ProgressType::incremental)
         progress_ += 1;
-      else
+      else if (progress_ > get_value<details::ProgressBarOption::min_progress>())
         progress_ -= 1;
     }
     save_start_time();
